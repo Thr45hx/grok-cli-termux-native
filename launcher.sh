@@ -54,5 +54,10 @@ else
   grep -qs nameserver "$DNS" 2>/dev/null || printf 'nameserver 8.8.8.8\nnameserver 8.8.4.4\n' > "$DNS" 2>/dev/null
 fi
 python3 "$DIR/grok-dns.py" "$bin" "$MODE" 2>/dev/null || true
+# also patch any agent-host / grok binaries the updater may spawn
+find "$HOME/.grok/downloads" "$HOME/.grok/bin" -type f -a \( -name 'agent-host*' -o -name 'grok*' \) |
+while IFS= read -r extra; do
+  [ -f "$extra" ] && python3 "$DIR/grok-dns.py" "$extra" "$MODE"
+done
 
 exec "$bin" "$@"
