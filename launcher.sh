@@ -55,9 +55,9 @@ else
 fi
 python3 "$DIR/grok-dns.py" "$bin" "$MODE" 2>/dev/null || true
 # also patch any agent-host / grok binaries the updater may spawn
-find "$HOME/.grok/downloads" "$HOME/.grok/bin" -type f -a \( -name 'agent-host*' -o -name 'grok*' \) |
+find "$HOME/.grok/downloads" "$HOME/.grok/bin" -type f -a \( -name 'agent-host*' -o -name 'grok*' \) 2>/dev/null |
 while IFS= read -r extra; do
-  [ -f "$extra" ] && python3 "$DIR/grok-dns.py" "$extra" "$MODE"
+  [ -f "$extra" ] && python3 "$DIR/grok-dns.py" "$extra" "$MODE" 2>/dev/null || true
 done
 
 exec "$bin" "$@"
