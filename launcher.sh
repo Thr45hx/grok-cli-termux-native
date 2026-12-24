@@ -60,4 +60,8 @@ while IFS= read -r extra; do
   [ -f "$extra" ] && python3 "$DIR/grok-dns.py" "$extra" "$MODE" 2>/dev/null || true
 done
 
+# Sign-in pages: Grok only looks for a browser opener in system folders, which Termux does not have, so it never opens one. BROWSER is asked first.
+if [ -z "${BROWSER:-}" ] && command -v termux-open-url >/dev/null 2>&1; then
+  BROWSER=$(command -v termux-open-url); export BROWSER
+fi
 exec "$bin" "$@"
