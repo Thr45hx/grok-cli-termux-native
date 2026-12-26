@@ -1,6 +1,6 @@
 #!/data/data/com.termux/files/usr/bin/bash
 #
-# install.sh — Grok Build CLI (formerly the Cursor CLI), native on Termux (arm64). No proot, no root.
+# install.sh — the new Grok Build CLI (Grok CLI + Cursor CLI in one), native on Termux (arm64). No proot, no root.
 #
 # Runs xAI's own installer (it checks the download's SHA-256), then adds what Android is missing: Termux's glibc, a small patcher and a launcher.
 # Run it again at any time.

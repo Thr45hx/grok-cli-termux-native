@@ -1,8 +1,8 @@
 # grok-build-cli-termux-native
 
-Run the new **Grok Build CLI** (2.x, formerly the **Cursor CLI**) natively on Termux (Android, arm64). No proot, no root.
+Run the new **Grok Build CLI** (2.x) natively on Termux (Android, arm64). No proot, no root.
 
-The Cursor CLI now switches itself over to Grok Build. On Termux that ends with
+It is one program now: xAI [merged](https://docs.grok.com/build/whats-new) the Grok CLI and the Cursor CLI (`agent`, `cursor-agent`). The Cursor CLI already switches itself over. On Termux that ends with
 
 ```
 Session creation failed: Grok's background service exited during startup (exit status: 126)
@@ -27,11 +27,10 @@ Or clone the repo and run `bash install.sh`. You need:
 
 The command is `grok-build`. `grok`, `agent` and `cursor-agent` are added too, but only if no other program has that name yet.
 
-## Coming from the Cursor CLI?
+## Coming from one of the two old CLIs?
 
-Just install this. Grok Build picks up the Cursor CLI's sign-in if it already switched over on your phone.
-
-For the older Grok CLI 1.x there is [grok-cli-termux-native](https://github.com/Thr45hx/grok-cli-termux-native). Both can be installed at the same time.
+- **Cursor CLI:** just install this. It uses the sign-in you already have if the switch has happened.
+- **Grok CLI 1.x** ([grok-cli-termux-native](https://github.com/Thr45hx/grok-cli-termux-native)): both can be installed at the same time. Install this port instead of running `grok update --channel unified`. Reason to keep 1.x for now: with a Cursor sign-in, 2.0.25 does not support `--json-schema`.
 
 ## What was wrong, and the fix
 
