@@ -8,7 +8,7 @@ rm -rf "${G:?}/versions" "${G:?}"/downloads/grok-1.*
 for f in launcher.sh termux-patch grok-dns.py dns; do rm -f "${D:?}/${f:?}"; done; rm -rf "${D:?}/certs"; rmdir "$D" 2>/dev/null || true
 if [ "$other" = 0 ]; then
   for d in "$G/bin" "$HOME/.local/bin"; do for n in agent-host grok agent gork cursor-agent; do
-    case "$(readlink "$d/$n" 2>/dev/null)" in *agent-host*|*/downloads/grok-*|"$G"/bin/*) rm -f "${d:?}/${n:?}";; esac; done; done
+    case "$(readlink "$d/$n" 2>/dev/null)" in *agent-host*|*/downloads/grok-*|"$G"/bin/*|"$D"/launcher.sh) rm -f "${d:?}/${n:?}";; esac; done; done
   rm -rf "${G:?}"/downloads/agent-host-* "${G:?}/runtime"
 else echo "grok-build-cli-termux-native is installed too, so Grok 2's own files stay."; fi
 echo "Done. Left alone: your data in $G, /sdcard/.grokdns, /data/data/com.termux/ld and the glibc packages (other ports may use them)."

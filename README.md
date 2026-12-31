@@ -56,7 +56,8 @@ December 31, 2026, Grok 2.0.31 and 1.0.122 on a Pixel 11 Pro XL (Android 17), as
 
 - a fresh install, and an install over an existing 1.x
 - back to 1.x and forward to 2.x with xAI's own commands, settings and sessions kept
-- an update (simulated: original program back, runtime gone), opening the sign-in page, uninstall
+- an update with Grok's own updater, opening the sign-in page, uninstall
+- with `~/.local/bin` first in PATH: xAI's installer puts its own `grok` there, the launcher takes it over
 
 Not tested on that phone: working in 2.x after signing in. The same patches passed a task with shell commands and file writes on a Pixel 9 Pro XL with 2.0.25 ([grok-build-cli-termux-native](https://github.com/Thr45hx/grok-build-cli-termux-native)). Both phones are rooted, so a report from one that never was would be great.
 

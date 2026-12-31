@@ -31,6 +31,8 @@ case "$cur" in
   R="$("$cur" agent-host unpack 2>/dev/null </dev/null | tail -1)"; [ -d "$R" ] || R="$G/runtime"
   find "$R" -type f -perm -u+x -size +100k -exec "$D/termux-patch" loader {} + >/dev/null
   [ -n "${SSL_CERT_FILE:-}" ] || export SSL_CERT_FILE="$P/etc/tls/cert.pem"; [ -n "${SSL_CERT_DIR:-}" ] || { mkdir -p "$D/certs"; export SSL_CERT_DIR="$D/certs"; }
+  # xAI's installer puts its own links into ~/.local/bin. Where that comes first in PATH, `grok` would go past this launcher and break after an update.
+  for n in grok agent gork cursor-agent; do l="$HOME/.local/bin/$n"; [ ! -L "$l" ] || case "$(readlink "$l")" in "$G"/bin/*|agent-host) ln -sfn "$D/launcher.sh" "$l";; esac; done
   exec -a grok "$cur" "$@" ;;
 */grok-*-linux-aarch64)                                    # ---- 1.x: a self-update only repoints ~/.grok/bin/grok, keep a copy in versions/
   n="${cur##*/grok-}"; n="${n%-linux-aarch64}"
