@@ -1,8 +1,31 @@
 # grok-cli-termux-native
 
-Run **xAI's Grok Build CLI (`grok`) natively on Termux** (Android · aarch64) — **no proot, no reboot** (and **no root** required).
+Run **xAI's Grok Build CLI (`grok`) natively on Termux** (Android, arm64). No proot, no root.
 
-Grok Build ships a **statically-linked musl** aarch64 binary — no interpreter, no glibc — so it runs directly on the kernel and bundles its own TLS roots. It boots native on Termux out of the box. The **only** thing that fails is DNS: musl reads `/etc/resolv.conf`, which can't exist on stock Termux (`/etc → /system/etc`, read-only), and a *static* binary ignores `LD_PRELOAD` so a preload shim can't help either.
+> **New: Grok 2.** xAI [merged](https://docs.x.ai/build/whats-new) the Grok CLI and the Cursor CLI into one program, version 2.x. This installer now sets up 2.x, and 1.x still works.
+> **Already have 1.x from here?** Run the installer again. `grok update --channel unified` alone is not enough with the old launcher: it says it switched, but `grok` keeps starting 1.x.
+
+## Install
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Thr45hx/grok-cli-termux-native/main/install.sh | bash
+grok
+```
+
+Or clone the repo and run `bash install.sh`. For 1.x: `bash install.sh 1.x`, or an exact version like `bash install.sh 1.0.122`.
+
+You need:
+
+- Termux from [F-Droid](https://f-droid.org/packages/com.termux/) or [GitHub](https://github.com/termux/termux-app/releases). The Google Play version has no glibc packages, so only 1.x works there.
+- Storage permission: run `termux-setup-storage` once. The DNS file lives on `/sdcard`.
+- About 1 GB of free space for 2.x.
+
+## Coming from 1.x
+
+- **Sign in once more:** 2.x does not take over the 1.x sign-in. `grok login` opens the page in your browser. It starts on cursor.com, that is normal since the merge.
+- Your settings and sessions stay.
+- With a Cursor sign-in, 2.0.25 did not support `--json-schema`. If your scripts need it, stay on 1.x.
+- **Back to 1.x:** `grok update --legacy-stable`. The launcher always starts the version that Grok itself has marked as current.
 
 ## Demo — Grok explaining its own install
 
@@ -10,95 +33,45 @@ Asked how it's running, Grok inspects its own launcher + binary on-device (Andro
 
 ![Grok explains its native install](screenshots/grok-explains-native.png)
 
-## The fix: one 16-byte patch (no root)
+## What needs fixing on Android
 
-There is exactly **one** hardcoded `/etc/resolv.conf` string in the binary. `/sdcard/.grokdns` is also exactly 16 bytes, so we swap them **in place** — no length change, no relocation — and drop a resolv file there:
+| Problem | Versions | Fix |
+|---|---|---|
+| The main program is static and reads `/etc/resolv.conf`, which Android does not have, so it has no internet | 1.x and 2.x | The path becomes `/sdcard/.grokdns`, also exactly 16 letters. If a rooted phone has a real `/etc/resolv.conf`, the program stays original |
+| Grok 2 unpacks its own Node, Deno and sandbox. They are Linux (glibc) programs and ask for `/lib/ld-linux-aarch64.so.1`. Without it: `Grok's background service exited during startup (exit status: 126)` | 2.x | The path becomes `/data/data/com.termux/ld`, a link to Termux's glibc loader. It is shorter, so size and date stay the same. Grok checks both and would put its own file back |
+| Grok's own update (Ctrl+U, `grok update`) brings new, unpatched files | 1.x and 2.x | The launcher looks at every start and patches what is new |
 
-```
-/etc/resolv.conf   →   /sdcard/.grokdns      (nameserver 8.8.8.8 / 8.8.4.4)
-```
+The 16-letter trick works for other programs too: [camoufox-termux-native](https://github.com/Thr45hx/camoufox-termux-native) uses it for a glibc Firefox.
 
-Now musl resolves DNS from a file Termux *can* write, with **zero root and zero proot**. (`/sdcard` is the only short, app-readable path that fits in 16 bytes.)
+## Files
 
-> HTTPS already works — Grok bundles its CA roots. Only DNS needed fixing.
+- `install.sh`: installs everything, safe to run again
+- `launcher.sh`: what `grok` starts (`~/agents/grok/launcher.sh`)
+- `termux-patch.c`: the patcher, built on your phone. It replaces the Python script of earlier versions
+- `uninstall.sh`: removes the programs, keeps your sign-in, settings and sessions
 
-> **The 16-byte trick generalizes to dynamic glibc too.** [thr45hx/camoufox-termux-native](https://github.com/thr45hx/camoufox-termux-native)
-> uses the same byte-for-byte path swap on Debian `libc.so.6` (`/etc/resolv.conf` → `/sdcard/res.conf`,
-> also 16 bytes) to make a glibc Firefox resolve DNS on Android with no root. Different binary type
-> (dynamic glibc vs static musl), different target path, same idea.
+## Tested
 
-### Rooted? The launcher uses the cleaner path automatically
+December 31, 2026, Grok 2.0.31 and 1.0.122 on a Pixel 11 Pro XL (Android 17), as a normal Termux user:
 
-If you're rooted (Magisk/APatch), a systemless module can supply a real `/etc/resolv.conf` (since `/etc → /system/etc`). When the launcher sees one, it **keeps the binary pristine** and lets musl resolve natively — **no byte-patch at all**. No-root and rooted are the same install; `grok-dns.py` swaps the path either direction and only writes on a real change, so it self-corrects if you move between setups or a self-update resets the string.
+- a fresh install, and an install over an existing 1.x
+- back to 1.x and forward to 2.x with xAI's own commands, settings and sessions kept
+- an update (simulated: original program back, runtime gone), opening the sign-in page, uninstall
 
-## Requirements
+Not tested on that phone: working in 2.x after signing in. The same patches passed a task with shell commands and file writes on a Pixel 9 Pro XL with 2.0.25 ([grok-build-cli-termux-native](https://github.com/Thr45hx/grok-build-cli-termux-native)). Both phones are rooted, so a report from one that never was would be great.
 
-- Termux on **aarch64 / arm64**, with storage access (`termux-setup-storage`)
-- Internet on first run
+Known limit of 2.x: shell commands start without Termux's exec helper, so scripts beginning with `#!/usr/bin/env` have to be called as `bash script.sh`.
 
-## Install
+**Using the Cursor CLI?** [grok-build-cli-termux-native](https://github.com/Thr45hx/grok-build-cli-termux-native) sets up the same Grok 2, but also covers the `agent` and `cursor-agent` commands. You only need one of the two.
 
-```bash
-git clone https://github.com/Thr45hx/grok-cli-termux-native
-cd grok-cli-termux-native
-bash install.sh
-```
+## More native Termux ports
 
-or one-shot:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/Thr45hx/grok-cli-termux-native/main/install.sh | bash
-```
-
-Then authenticate and go:
-
-```bash
-export XAI_API_KEY=xai-...        # or just run `grok` for the browser "Sign in with Grok" flow
-grok -p "hello from native Termux"
-```
-
-## Updates just work (Ctrl+U)
-
-Grok's own updater (Ctrl+U, or `grok update`) downloads the new binary to `~/.grok/downloads/` and marks it current by repointing `~/.grok/bin/grok` at it — but it **never** touches the `versions/` store that a wrapper launcher runs from. On a naive setup that means the update downloads but never applies: you restart and you're still on the old version.
-
-This launcher closes that gap. On each start it resolves `~/.grok/bin/grok`, reads the version from the filename, and **promotes** it into `~/.grok/versions/` + repoints `.verified`. So after Ctrl+U, just restart grok once and you're on the new build.
-
-It also re-applies the DNS fix per version (a fresh download restores the original `/etc/resolv.conf` string) and re-seeds `/sdcard/.grokdns` if it goes missing.
-
-## Layout
-
-```
-~/.grok/versions/<ver>          # grok binary (pristine, or byte-patched for no-root)
-~/.grok/bin/grok                # grok's own "current" symlink (the launcher adopts it)
-~/agents/grok/
-├── launcher.sh                 # ← $PREFIX/bin/grok symlinks here
-└── grok-dns.py                 # bidirectional 16-byte DNS-path swap (native ⇄ sdcard)
-/sdcard/.grokdns                # nameserver 8.8.8.8 / 8.8.4.4 (no-root mode only)
-```
-
-## Uninstall
-
-```bash
-bash uninstall.sh
-```
-
-## Part of the native-Termux CLI family
-
-One-command **native, no-proot** installers for AI coding CLIs on Termux — same toolkit, one per agent:
-
-- [claude-code-termux-native](https://github.com/Thr45hx/claude-code-termux-native) — Claude Code
-- [antigravity-cli-termux-native](https://github.com/Thr45hx/antigravity-cli-termux-native) — Google Antigravity
-- [grok-cli-termux-native](https://github.com/Thr45hx/grok-cli-termux-native) — xAI Grok Build
-- [opencode-termux-native](https://github.com/Thr45hx/opencode-termux-native) — OpenCode
-- [copilot-cli-termux-native](https://github.com/Thr45hx/copilot-cli-termux-native) — GitHub Copilot
-
-## Notes
-
-- **AI-assisted:** built and reverse-engineered with AI help — a daily-driver, not a toy. Provided as-is.
-- **Tested on:** Android 17, rooted **Pixel 9 Pro XL** (Tensor G4, aarch64).
-- **Root / no-root:** **No root needed** by default (sdcard byte-patch); rooted users get the pristine binary automatically via a systemless resolv module. Same install either way.
-- **License:** [MIT](./LICENSE).
+[claude-code](https://github.com/Thr45hx/claude-code-termux-native) ·
+[antigravity](https://github.com/Thr45hx/antigravity-cli-termux-native) ·
+[opencode](https://github.com/Thr45hx/opencode-termux-native) ·
+[copilot](https://github.com/Thr45hx/copilot-cli-termux-native) ·
+[colab](https://github.com/Thr45hx/colab-cli-termux-native)
 
 ---
 
-Unofficial — not affiliated with xAI. Provided as-is, no warranty.
+Unofficial, not affiliated with xAI. No Grok program is stored here, the installer downloads it from xAI. Built with AI help. [MIT](LICENSE), as is, no warranty.

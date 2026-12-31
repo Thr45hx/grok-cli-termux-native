@@ -1,14 +1,14 @@
 #!/data/data/com.termux/files/usr/bin/bash
-#
-# uninstall.sh — remove the native grok launcher, install dir, and binaries.
-# Leaves ~/.grok (auth/config). sdcard DNS file is removed.
-#
+# uninstall.sh: removes the launcher, the patcher and Grok's programs (1.x and 2.x). Your sign-in, settings and sessions in ~/.grok stay.
 set -euo pipefail
-PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"
-HOME_DIR="${HOME:-/data/data/com.termux/files/home}"
-say(){ printf '\033[1;32m[grok-native]\033[0m %s\n' "$*"; }
-
-say "Removing launcher symlink…"; rm -f "$PREFIX/bin/grok"
-say "Removing install dir + versioned binaries…"; rm -rf "$HOME_DIR/agents/grok" "$HOME_DIR/.grok/versions"
-rm -f /sdcard/.grokdns 2>/dev/null || true
-say "Done. Auth/config left in ~/.grok (rm -rf ~/.grok to remove that too)."
+: "${HOME:?}"; PREFIX="${PREFIX:-/data/data/com.termux/files/usr}"; BIN="${BIN:-$PREFIX/bin}"; G="${GROK_HOME:-$HOME/.grok}"; D="$HOME/agents/grok"
+if [ "$(readlink -f "$BIN/grok" 2>/dev/null)" = "$(readlink -f "$D/launcher.sh" 2>/dev/null)" ]; then rm -f "${BIN:?}/grok"; fi
+other=0; [ ! -e "$HOME/.local/share/grok-build-termux/launcher.sh" ] || other=1      # grok-build-cli-termux-native uses the same 2.x files
+rm -rf "${G:?}/versions" "${G:?}"/downloads/grok-1.*
+for f in launcher.sh termux-patch grok-dns.py dns; do rm -f "${D:?}/${f:?}"; done; rm -rf "${D:?}/certs"; rmdir "$D" 2>/dev/null || true
+if [ "$other" = 0 ]; then
+  for d in "$G/bin" "$HOME/.local/bin"; do for n in agent-host grok agent gork cursor-agent; do
+    case "$(readlink "$d/$n" 2>/dev/null)" in *agent-host*|*/downloads/grok-*|"$G"/bin/*) rm -f "${d:?}/${n:?}";; esac; done; done
+  rm -rf "${G:?}"/downloads/agent-host-* "${G:?}/runtime"
+else echo "grok-build-cli-termux-native is installed too, so Grok 2's own files stay."; fi
+echo "Done. Left alone: your data in $G, /sdcard/.grokdns, /data/data/com.termux/ld and the glibc packages (other ports may use them)."
