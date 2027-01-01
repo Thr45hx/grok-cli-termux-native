@@ -21,6 +21,12 @@ dns() {   # dns FILE: only does something when the file is new or changed
 # Grok only looks for a browser in system folders, so tell it Termux's way to open the sign-in page.
 [ -n "${BROWSER:-}" ] || ! command -v termux-open-url >/dev/null || export BROWSER="$(command -v termux-open-url)"
 
+# Android keeps its time zone in a form Grok cannot read, so it would show UTC.
+if [ -z "${TZ:-}" ]; then
+  z="$(date +%z)"; t="$(date +%Z)"; case "$t" in *[!A-Za-z]*|?|??) t="<$z>";; esac
+  case "$z" in [-+][0-9][0-9][0-9][0-9]) s=-; [ "${z%????}" = + ] || s=; h="${z#?}"; export TZ="$t$s${h%??}:${h#??}";; esac
+fi
+
 case "$cur" in
 */agent-host-*-linux-aarch64)                              # ---- 2.x
   [ -e "$P/glibc/lib/ld-linux-aarch64.so.1" ] || { echo "grok: Grok 2 needs Termux's glibc. Please $again" >&2; exit 1; }

@@ -65,12 +65,23 @@ else
   chmod 700 "$tmp/$f"; mv "$tmp/$f" "$G/downloads/$f"; rm -f "${V:?}/${n:?}"; ln -sfn "../downloads/$f" "$G/bin/grok"
 fi
 
-install -m755 "$SRC/launcher.sh" "$D/launcher.sh"; rm -f "${D:?}/grok-dns.py" "${D:?}/dns"; ln -sfn "$D/launcher.sh" "$BIN/grok"
+install -m755 "$SRC/launcher.sh" "$D/launcher.sh"; rm -f "${D:?}/grok-dns.py" "${D:?}/dns"; ln -sfn "$D/launcher.sh" "$BIN/grok"; names=grok
+if [ "$WANT" = 2.x ]; then
+  # Coming from grok-build-cli-termux-native (now part of this repo): its command stays, its own files go.
+  old="$HOME/.local/share/grok-build-termux"
+  if [ -e "$old/launcher.sh" ]; then
+    for n in grok-build agent cursor-agent; do case "$(readlink "$BIN/$n" 2>/dev/null)" in "$old"/*) ln -sfn "$D/launcher.sh" "$BIN/$n";; esac; done; rm -rf "${old:?}"
+  fi
+  # The Cursor CLI's names, only where no other program has them.
+  for n in agent cursor-agent; do
+    if [ "$(readlink -f "$BIN/$n" 2>/dev/null)" = "$(readlink -f "$D/launcher.sh")" ] || { [ ! -e "$BIN/$n" ] && [ ! -L "$BIN/$n" ]; }; then ln -sfn "$D/launcher.sh" "$BIN/$n"; names="$names, $n"; fi
+  done
+fi
 say "Checking…"; v="$("$BIN/grok" --version 2>/dev/null </dev/null | head -1)"; [ -n "$v" ] || die "installed, but it does not start. Please open an issue with the output of: grok --version"
 if [ "$WANT" = 2.x ]; then
   r="$("$G/bin/grok" agent-host unpack 2>/dev/null </dev/null | tail -1)"; n="$( (unset LD_PRELOAD; "$r/node/bin/node" --version) 2>&1 | head -1)"
   case "$n" in v[0-9]*) ;; *) die "Grok's own node does not start: $n";; esac
 fi
 w="$(command -v grok 2>/dev/null || true)"; [ -z "$w" ] || [ "$(readlink -f "$w")" = "$(readlink -f "$D/launcher.sh")" ] || say "Careful: another grok comes first in your PATH: $w"
-say "$v, native, no proot."; say "Start it with: grok"
-[ "$WANT" != 2.x ] || say "Coming from 1.x? Sign in once more with: grok login. Settings and sessions stay. Back to 1.x: grok update --legacy-stable"
+say "$v, native, no proot."; say "Start it with: $names"
+[ "$WANT" != 2.x ] || say "Sign in with: grok login (also if you come from 1.x). Settings and sessions stay. Back to 1.x: grok update --legacy-stable"
