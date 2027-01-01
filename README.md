@@ -58,6 +58,7 @@ Asked how it's running, Grok inspects its own launcher + binary on-device (Andro
 | Grok 2 unpacks its own Node, Deno and sandbox. They are Linux (glibc) programs and ask for `/lib/ld-linux-aarch64.so.1`. Without it: `Grok's background service exited during startup (exit status: 126)` | 2.x | The path becomes `/data/data/com.termux/ld`, a link to Termux's glibc loader. It is shorter, so size and date stay the same. Grok checks both and would put its own file back |
 | Grok's own update (Ctrl+U, `grok update`) brings new, unpatched files | 1.x and 2.x | The launcher looks at every start and patches what is new |
 | Android keeps its time zone in a form Grok 2 cannot read, so times in the window are in UTC | 2.x | The launcher passes the phone's current offset on. After a clock change, restart Grok |
+| Scripts that begin with `#!/usr/bin/env` or `#!/bin/bash` do not start from Grok 2 (`bad interpreter`). Termux has a helper for that (`LD_PRELOAD`), but Grok's own glibc programs cannot run with it | 2.x | Grok starts commands with the shell named in `SHELL`. The launcher puts a small starter there, which turns the helper back on for the command only |
 
 The 16-letter trick works for other programs too: [camoufox-termux-native](https://github.com/Thr45hx/camoufox-termux-native) uses it for a glibc Firefox.
 
@@ -65,6 +66,7 @@ The 16-letter trick works for other programs too: [camoufox-termux-native](https
 
 - `install.sh`: installs everything, safe to run again
 - `launcher.sh`: what `grok` starts (`~/agents/grok/launcher.sh`)
+- `shell.sh`: the small starter for Grok's commands, installed as `~/agents/grok/bash`
 - `termux-patch.c`: the patcher, built on your phone. It replaces the Python script of earlier versions
 - `uninstall.sh`: removes the programs, keeps your sign-in, settings and sessions
 
@@ -77,13 +79,12 @@ December 31, 2026, Grok 2.0.31 and 1.0.122 on a Pixel 11 Pro XL (Android 17), as
 - an update with Grok's own updater, opening the sign-in page, uninstall
 - with `~/.local/bin` first in PATH: xAI's installer puts its own `grok` there, the launcher takes it over
 - a long session in 2.0.31 after signing in: reading files, searching, running commands, calling tools
+- Grok running scripts that begin with `#!/usr/bin/env` and `#!/bin/bash`, before (fails) and after (works)
 - an install over grok-build-cli-termux-native, and one where another program already had the name `agent`
 
 Also on a Pixel 9 Pro XL (Android 17) with 2.0.25: a task with shell commands and file writes.
 
-Both phones are rooted, so a report from one that never was would be great. Grok's own sandbox is not tested.
-
-Known limit of 2.x: shell commands start without Termux's exec helper, so scripts beginning with `#!/usr/bin/env` have to be called as `bash script.sh`.
+Both phones are rooted, so a report from one that never was would be great. Not tested: Grok's own sandbox, and zsh as your shell.
 
 ## More native Termux ports
 

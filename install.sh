@@ -26,9 +26,9 @@ if [ "$WANT" = 2.x ]; then                                  # Termux from Google
 fi
 
 SRC="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" 2>/dev/null && pwd || true)"; tmp="$(mktemp -d)"; trap 'rm -rf "${tmp:?}"' EXIT
-if [ ! -f "$SRC/launcher.sh" ] || [ ! -f "$SRC/termux-patch.c" ]; then
+if [ ! -f "$SRC/launcher.sh" ] || [ ! -f "$SRC/shell.sh" ] || [ ! -f "$SRC/termux-patch.c" ]; then
   command -v curl >/dev/null || die "curl required to fetch the source files."; SRC="$tmp"; say "Fetching source files…"
-  for f in launcher.sh termux-patch.c; do curl -fsSL "$RAW/$f" -o "$SRC/$f" || die "fetching $f failed."; done
+  for f in launcher.sh shell.sh termux-patch.c; do curl -fsSL "$RAW/$f" -o "$SRC/$f" || die "fetching $f failed."; done
 fi
 packages(){                                                  # installs what is missing; a second try after a list update
   local need="" p; for p in "$@"; do dpkg -s "$p" >/dev/null 2>&1 || need="$need $p"; done
@@ -65,7 +65,7 @@ else
   chmod 700 "$tmp/$f"; mv "$tmp/$f" "$G/downloads/$f"; rm -f "${V:?}/${n:?}"; ln -sfn "../downloads/$f" "$G/bin/grok"
 fi
 
-install -m755 "$SRC/launcher.sh" "$D/launcher.sh"; rm -f "${D:?}/grok-dns.py" "${D:?}/dns"; ln -sfn "$D/launcher.sh" "$BIN/grok"; names=grok
+install -m755 "$SRC/launcher.sh" "$D/launcher.sh"; install -m755 "$SRC/shell.sh" "$D/bash"; ln -sfn bash "$D/zsh"; rm -f "${D:?}/grok-dns.py" "${D:?}/dns"; ln -sfn "$D/launcher.sh" "$BIN/grok"; names=grok
 if [ "$WANT" = 2.x ]; then
   # Coming from grok-build-cli-termux-native (now part of this repo): its command stays, its own files go.
   old="$HOME/.local/share/grok-build-termux"

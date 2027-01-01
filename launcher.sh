@@ -32,6 +32,8 @@ case "$cur" in
   [ -e "$P/glibc/lib/ld-linux-aarch64.so.1" ] || { echo "grok: Grok 2 needs Termux's glibc. Please $again" >&2; exit 1; }
   [ -e "$LD" ] || ln -sfn "$P/glibc/lib/ld-linux-aarch64.so.1" "$LD"
   unset LD_PRELOAD                                         # Termux's preload is for Android programs, glibc ones cannot load it
+  n=bash; [ "${SHELL##*/}" != zsh ] || [ ! -x "$P/bin/zsh" ] || n=zsh                # Grok starts commands with $SHELL: this one gives them the preload back
+  [ ! -x "$D/$n" ] || export SHELL="$D/$n"
   dns "$cur"
   # Grok unpacks its own node, deno and sandbox. They are glibc programs: make them find Termux's loader (after an update they are new).
   R="$("$cur" agent-host unpack 2>/dev/null </dev/null | tail -1)"; [ -d "$R" ] || R="$G/runtime"
